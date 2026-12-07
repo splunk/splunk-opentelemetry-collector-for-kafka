@@ -1,0 +1,61 @@
+{{- if .Values.remoteManagement.enabled }}
+{{- include "soc4kafka.requireRemoteManagementWorkload" . }}
+{{- $bridge := .Values.remoteManagement.opampBridge }}
+{{- $attributes := deepCopy $bridge.description.non_identifying_attributes }}
+{{- $_ := set $attributes "service.version" .Values.image.tag }}
+{{- $_ := set $attributes "otelcol.service.mode" "kafka" }}
+{{- with .Values.clusterName }}{{- $_ := set $attributes "k8s.cluster.name" . }}{{- end }}
+{{- with .Values.environment }}{{- $_ := set $attributes "deployment.environment.name" . }}{{- end }}
+{{- $workloadAttributes := deepCopy $bridge.workload.description.non_identifying_attributes }}
+{{- $_ := set $workloadAttributes "service.version" .Values.image.tag }}
+{{- $_ := set $workloadAttributes "otelcol.service.mode" "kafka" }}
+{{- with .Values.clusterName }}{{- $_ := set $workloadAttributes "k8s.cluster.name" . }}{{- end }}
+{{- with .Values.environment }}{{- $_ := set $workloadAttributes "deployment.environment.name" . }}{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "soc4kafka.opampBridgeConfigMapName" . }}
+  labels:
+    {{- include "soc4kafka.labels" . | nindent 4 }}
+    app.kubernetes.io/component: opamp-bridge
+data:
+  config.yaml: |
+    mode: standalone
+    endpoint: {{ include "soc4kafka.opampBridgeEndpoint" . | quote }}
+    healthListenAddr: ":8081"
+    heartbeatInterval: {{ $bridge.heartbeatInterval | quote }}
+    name: {{ include "soc4kafka.opampBridgeName" . | quote }}
+    {{- with $bridge.tls }}
+    tls:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    {{- with $bridge.headers }}
+    headers:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    capabilities:
+      {{- toYaml $bridge.capabilities | nindent 6 }}
+    {{- with $bridge.componentsAllowed }}
+    componentsAllowed:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    description:
+      non_identifying_attributes:
+        {{- toYaml $attributes | nindent 8 }}
+    standalone:
+      agents:
+        - namespace: {{ .Release.Namespace | quote }}
+          type: {{ $bridge.workload.type | quote }}
+          description:
+            non_identifying_attributes:
+              {{- toYaml $workloadAttributes | nindent 14 }}
+          workloadRef:
+            apiVersion: apps/v1
+            kind: Deployment
+            name: {{ include "soc4kafka.fullname" . | quote }}
+          config:
+            {{ $bridge.workload.configName }}:
+              kind: configmap
+              name: {{ printf "%s-config" (include "soc4kafka.fullname" .) | quote }}
+              key: config.yaml
+{{- end }}

@@ -70,3 +70,33 @@ We have tested the chart on a **limited set of platforms** only. If the chart do
 - **Metrics Collection** - Optional collection of collector internal and system metrics
 - **Automatic Pod Restarts** - Pods restart automatically when configuration or secrets change
 - **Production Ready** - Supports HPA, PDB, PVC, and resource limits
+- **Remote Management** - Optionally deploys an OpAMP Bridge to manage the collector remotely
+
+## Remote Management
+
+Set `remoteManagement.enabled` and configure the OpAMP endpoint and its
+authentication headers. The chart passes `extraEnvs` to the bridge container,
+so headers can reference environment variables backed by Kubernetes Secrets:
+
+```yaml
+remoteManagement:
+  enabled: true
+  opampBridge:
+    endpoint: https://opamp.example.com/v1/opamp
+    headers:
+      Authorization: "Bearer ${OPAMP_TOKEN}"
+    tls:
+      insecure_skip_verify: false
+    extraEnvs:
+      - name: OPAMP_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: opamp-token
+            key: token
+```
+
+The bridge manages the collector Deployment and its `config.yaml` ConfigMap
+entry. By default, Helm preserves remotely managed collector config after the
+first remote config has been applied. Set
+`remoteManagement.collectorConfig.upgradeStrategy: resetFromHelm` to replace it
+with the configuration rendered from chart values on each Helm upgrade.

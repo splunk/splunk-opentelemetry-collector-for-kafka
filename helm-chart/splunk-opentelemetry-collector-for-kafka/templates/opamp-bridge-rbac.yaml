@@ -1,0 +1,64 @@
+{{- if and .Values.remoteManagement.enabled .Values.remoteManagement.opampBridge.rbac.create }}
+{{- include "soc4kafka.requireRemoteManagementWorkload" . }}
+{{- $bridgeName := include "soc4kafka.opampBridgeName" . }}
+{{- $serviceAccountName := include "soc4kafka.opampBridgeServiceAccountName" . }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $bridgeName }}
+  labels:
+    {{- include "soc4kafka.labels" . | nindent 4 }}
+    app.kubernetes.io/component: opamp-bridge
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch", "update"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $bridgeName }}
+  labels:
+    {{- include "soc4kafka.labels" . | nindent 4 }}
+    app.kubernetes.io/component: opamp-bridge
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $bridgeName }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $serviceAccountName }}
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $bridgeName }}
+  labels:
+    {{- include "soc4kafka.labels" . | nindent 4 }}
+    app.kubernetes.io/component: opamp-bridge
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    resourceNames: ["kube-system"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $bridgeName }}
+  labels:
+    {{- include "soc4kafka.labels" . | nindent 4 }}
+    app.kubernetes.io/component: opamp-bridge
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $bridgeName }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $serviceAccountName }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

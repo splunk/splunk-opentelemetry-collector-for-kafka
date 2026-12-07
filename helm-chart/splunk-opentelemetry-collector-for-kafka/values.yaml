@@ -264,6 +264,75 @@ startupProbe:
   timeoutSeconds: 5
   failureThreshold: 30
 
+# Splunk Remote Management. When enabled, deploys an OpAMP Bridge that connects
+# to the configured OpAMP endpoint and manages this chart's collector Deployment.
+remoteManagement:
+  enabled: false
+  collectorConfig:
+    # preserve keeps OpAMP's live config across Helm upgrades after the chart
+    # has enabled remote management. resetFromHelm reapplies configOverride and
+    # the generated config on every upgrade.
+    upgradeStrategy: preserve
+  opampBridge:
+    # Required when remoteManagement.enabled is true.
+    endpoint: ""
+    image:
+      repository: ghcr.io/open-telemetry/opentelemetry-operator/operator-opamp-bridge
+      tag: v0.161.0
+      pullPolicy: IfNotPresent
+    name: ""
+    heartbeatInterval: 30s
+    # Optional HTTP headers. Header values can reference variables supplied
+    # through extraEnvs, for example: Authorization: "Bearer ${OPAMP_TOKEN}".
+    headers: {}
+    tls: {}
+    capabilities:
+      AcceptsRemoteConfig: true
+      ReportsEffectiveConfig: true
+      ReportsHealth: true
+      ReportsOwnMetrics: true
+      ReportsRemoteConfig: true
+    componentsAllowed: {}
+    description:
+      non_identifying_attributes: {}
+    workload:
+      enabled: true
+      type: otel-collector
+      configName: kafka
+      description:
+        non_identifying_attributes: {}
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 128Mi
+    serviceAccount:
+      create: true
+      name: ""
+      annotations: {}
+    rbac:
+      create: true
+    podSecurityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
+      readOnlyRootFilesystem: true
+      runAsNonRoot: true
+    nodeSelector: {}
+    tolerations: []
+    affinity: {}
+    podAnnotations: {}
+    podLabels: {}
+    extraEnvs: []
+    extraVolumes: []
+    extraVolumeMounts: []
+
 # Image pull secrets for private registries
 imagePullSecrets: [ ]
 # imagePullSecrets:
