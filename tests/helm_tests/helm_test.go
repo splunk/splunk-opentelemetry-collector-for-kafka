@@ -83,8 +83,11 @@ func hasKind(manifests []manifest, kind string) bool {
 }
 
 func asMap(value interface{}) map[string]interface{} {
-	if result, ok := value.(map[string]interface{}); ok {
+	switch result := value.(type) {
+	case map[string]interface{}:
 		return result
+	case manifest:
+		return map[string]interface{}(result)
 	}
 	return map[string]interface{}{}
 }
@@ -118,7 +121,6 @@ func TestRemoteManagementDisabledByDefault(t *testing.T) {
 	if err != nil {
 		t.Fatalf("helm template failed: %v", err)
 	}
-
 	for _, kind := range []string{"Role", "RoleBinding", "ClusterRole", "ClusterRoleBinding"} {
 		if hasKind(manifests, kind) {
 			t.Errorf("remote management disabled, but rendered a %s", kind)
