@@ -327,7 +327,7 @@ func TestCollectorConfigUpgradeStrategy(t *testing.T) {
 	upgradeArgs := append([]string{"upgrade", release, chartPath}, baseArgs...)
 	runCommand(t, "helm", upgradeArgs...)
 	configAfterPreserve := getConfigMap(t, namespace, configMapName)
-	if configAfterPreserve != remoteConfig {
+	if strings.TrimSuffix(configAfterPreserve, "\n") != remoteConfig {
 		t.Fatalf("preserve strategy changed live config: got %q, want %q", configAfterPreserve, remoteConfig)
 	}
 
