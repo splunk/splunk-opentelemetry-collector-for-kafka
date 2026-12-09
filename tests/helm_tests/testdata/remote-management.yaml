@@ -1,0 +1,19 @@
+remoteManagement:
+  enabled: true
+  opampBridge:
+    endpoint: https://agent-management.example:8089/services/tenant/agent-management/v2/opamp/otel
+    headers:
+      Authorization: "Bearer ${OPAMP_TOKEN}"
+    tls:
+      insecure_skip_verify: false
+    extraEnvs:
+      - name: OPAMP_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: opamp-token
+            key: token
+    workload:
+      description:
+        non_identifying_attributes:
+          splunk.connector.product: connectors
+          splunk.connector.type: kafka
