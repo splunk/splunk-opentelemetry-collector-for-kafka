@@ -87,17 +87,16 @@ remoteManagement:
       Authorization: "Bearer ${OPAMP_TOKEN}"
     tls:
       insecure_skip_verify: false
+    description:
+      non_identifying_attributes:
+        splunk.connector.product: connectors
+        splunk.connector.type: kafka
     extraEnvs:
       - name: OPAMP_TOKEN
         valueFrom:
           secretKeyRef:
             name: opamp-token
             key: token
-    workload:
-      description:
-        non_identifying_attributes:
-          splunk.connector.product: connectors
-          splunk.connector.type: kafka
 ```
 
 Use Secret-backed environment variables for credentials in `headers`. Header
@@ -105,8 +104,9 @@ values are written to the bridge ConfigMap and Helm release data, so do not put
 literal tokens there.
 
 The bridge manages the collector Deployment and its `config.yaml` ConfigMap
-entry. The attributes under `workload.description` identify the Kafka collector
-in Agent Management; `opampBridge.description` describes the bridge itself.
+entry. Attributes under `opampBridge.description.non_identifying_attributes`
+are reported as the bridge description and serve as defaults for its managed
+agents, including the Kafka collector.
 After the chart marks the collector ConfigMap as remotely managed, Helm
 preserves its live config on later upgrades by default. Set
 `remoteManagement.collectorConfig.upgradeStrategy: resetFromHelm` to replace it

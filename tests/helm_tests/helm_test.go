@@ -191,8 +191,19 @@ func TestRemoteManagementRendersBridgeAndSecretReference(t *testing.T) {
 	if got := nestedMap(agent, "workloadRef")["name"]; got != "soc4kafka" {
 		t.Errorf("workload reference name = %v", got)
 	}
-	if got := nestedMap(agent, "description", "non_identifying_attributes")["splunk.connector.type"]; got != "kafka" {
-		t.Errorf("Kafka connector identity attribute = %v", got)
+	bridgeDescriptionAttributes := nestedMap(bridge, "description", "non_identifying_attributes")
+	if got := bridgeDescriptionAttributes["splunk.connector.product"]; got != "connectors" {
+		t.Errorf("Kafka connector product attribute = %v, want connectors", got)
+	}
+	if got := bridgeDescriptionAttributes["splunk.connector.type"]; got != "kafka" {
+		t.Errorf("Kafka connector type attribute = %v, want kafka", got)
+	}
+	workloadDescriptionAttributes := nestedMap(agent, "description", "non_identifying_attributes")
+	if _, ok := workloadDescriptionAttributes["splunk.connector.product"]; ok {
+		t.Error("Kafka connector product attribute should be on bridge description, not workload description")
+	}
+	if _, ok := workloadDescriptionAttributes["splunk.connector.type"]; ok {
+		t.Error("Kafka connector type attribute should be on bridge description, not workload description")
 	}
 	if _, ok := nestedMap(agent, "config")["kafka"]; !ok {
 		t.Error("bridge config should map the kafka collector config file")

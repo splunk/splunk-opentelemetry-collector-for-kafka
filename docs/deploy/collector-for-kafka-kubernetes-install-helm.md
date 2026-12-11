@@ -85,17 +85,16 @@ remoteManagement:
       Authorization: "Bearer ${OPAMP_TOKEN}"
     tls:
       insecure_skip_verify: false
+    description:
+      non_identifying_attributes:
+        splunk.connector.product: connectors
+        splunk.connector.type: kafka
     extraEnvs:
       - name: OPAMP_TOKEN
         valueFrom:
           secretKeyRef:
             name: opamp-token
             key: token
-    workload:
-      description:
-        non_identifying_attributes:
-          splunk.connector.product: connectors
-          splunk.connector.type: kafka
 ```
 
 Ensure the Secret exists in the same namespace as the Helm release before

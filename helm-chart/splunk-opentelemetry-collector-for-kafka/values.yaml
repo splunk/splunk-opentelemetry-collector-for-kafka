@@ -294,7 +294,9 @@ remoteManagement:
       ReportsRemoteConfig: true
     componentsAllowed: {}
     description:
-      non_identifying_attributes: {}
+      non_identifying_attributes:
+        splunk.connector.product: connectors
+        splunk.connector.type: kafka
     workload:
       enabled: true
       type: otel-collector
