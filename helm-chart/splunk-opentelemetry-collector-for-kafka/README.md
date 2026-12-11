@@ -47,12 +47,12 @@ helm upgrade --install soc4kafka splunk-opentelemetry-collector-for-kafka/splunk
 
 ## Documentation
 
-- [Installation Guide](../../docs/helm/installation.md) - How to install and upgrade the chart
-- [Configuration](../../docs/helm/configuration.md) - Detailed configuration options
-- [TLS Configuration](../../docs/helm/tls.md) - TLS for Kafka receivers and Splunk HEC exporters
-- [Examples](../../docs/helm/examples.md) - Example configurations for common scenarios
-- [Secret Management](../../docs/helm/secrets.md) - Managing secrets for Splunk HEC tokens and Kafka authentication
-- [Troubleshooting](../../docs/helm/troubleshooting.md) - Common issues and solutions
+- [Installation Guide](../../docs/deploy/collector-for-kafka-kubernetes-install-helm.md) - How to install and upgrade the chart
+- [Configuration](../../docs/deploy/collector-for-kafka-kubernetes-configure-helm.md) - Detailed configuration options
+- [TLS Configuration](../../docs/configure/collector-for-kafka-configure-tls.md) - TLS for Kafka receivers and Splunk HEC exporters
+- [Examples](../../docs/configure/collector-for-kafka-configure-examples.md) - Example configurations for common scenarios
+- [Secret Management](../../docs/configure/collector-for-kafka-configure-secrets.md) - Managing secrets for Splunk HEC tokens and Kafka authentication
+- [Troubleshooting](../../docs/deploy/collector-for-kafka-kubernetes-troubleshoot-helm.md) - Common issues and solutions
 
 ## Platform compatibility
 
@@ -70,3 +70,44 @@ We have tested the chart on a **limited set of platforms** only. If the chart do
 - **Metrics Collection** - Optional collection of collector internal and system metrics
 - **Automatic Pod Restarts** - Pods restart automatically when configuration or secrets change
 - **Production Ready** - Supports HPA, PDB, PVC, and resource limits
+- **Remote Management** - Optionally deploys an OpAMP Bridge to manage the collector remotely
+
+## Remote Management
+
+Set `remoteManagement.enabled` and configure the OpAMP endpoint and its
+authentication headers. The chart passes `extraEnvs` to the bridge container,
+so headers can reference environment variables backed by Kubernetes Secrets:
+
+```yaml
+remoteManagement:
+  enabled: true
+  opampBridge:
+    endpoint: https://<agent-management-host>:8089/services/tenant/agent-management/v2/opamp/otel
+    headers:
+      Authorization: "Bearer ${OPAMP_TOKEN}"
+    tls:
+      insecure_skip_verify: false
+    description:
+      non_identifying_attributes:
+        splunk.connector.product: connectors
+        splunk.connector.type: kafka
+    extraEnvs:
+      - name: OPAMP_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: opamp-token
+            key: token
+```
+
+Use Secret-backed environment variables for credentials in `headers`. Header
+values are written to the bridge ConfigMap and Helm release data, so do not put
+literal tokens there.
+
+The bridge manages the collector Deployment and its `config.yaml` ConfigMap
+entry. Attributes under `opampBridge.description.non_identifying_attributes`
+are reported as the bridge description and serve as defaults for its managed
+agents, including the Kafka collector.
+After the chart marks the collector ConfigMap as remotely managed, Helm
+preserves its live config on later upgrades by default. Set
+`remoteManagement.collectorConfig.upgradeStrategy: resetFromHelm` to replace it
+with the configuration rendered from chart values on each Helm upgrade.

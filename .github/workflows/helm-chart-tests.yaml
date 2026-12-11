@@ -1,0 +1,39 @@
+name: Helm Chart Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  helm-template-tests:
+    name: Helm template tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.2.2
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: 1.24.4
+          cache-dependency-path: tests/go.sum
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.17.3
+
+      - name: Create Kubernetes test cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+
+      - name: Run Helm template tests
+        working-directory: tests
+        env:
+          RUN_HELM_UPGRADE_TESTS: "true"
+        run: go test ./helm_tests/ -v -timeout 5m
