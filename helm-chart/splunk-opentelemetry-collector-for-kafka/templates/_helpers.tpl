@@ -59,11 +59,53 @@ Create the name of the service account to use
 {{- end }}
 {{- end }}
 
+{{- define "soc4kafka.opampBridgeName" -}}
+{{- if .Values.remoteManagement.opampBridge.name -}}
+{{- .Values.remoteManagement.opampBridge.name | trunc 63 | trimSuffix "-" -}}
+{{- else -}}
+{{- printf "%s-opamp-bridge" (include "soc4kafka.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+{{- end }}
+
+{{- define "soc4kafka.opampBridgeConfigMapName" -}}
+{{- printf "%s-config" (include "soc4kafka.opampBridgeName" . | trunc 56 | trimSuffix "-") | trunc 63 | trimSuffix "-" -}}
+{{- end }}
+
+{{- define "soc4kafka.opampBridgeServiceAccountName" -}}
+{{- default (include "soc4kafka.opampBridgeName" .) .Values.remoteManagement.opampBridge.serviceAccount.name -}}
+{{- end }}
+
+{{- define "soc4kafka.opampBridgeEndpoint" -}}
+{{- required "/remoteManagement/opampBridge/endpoint is required when remoteManagement.enabled is true" .Values.remoteManagement.opampBridge.endpoint -}}
+{{- end }}
+
+{{- define "soc4kafka.requireRemoteManagementWorkload" -}}
+{{- if and .Values.remoteManagement.enabled (not .Values.remoteManagement.opampBridge.workload.enabled) -}}
+{{- fail "/remoteManagement requires remoteManagement.opampBridge.workload.enabled=true" -}}
+{{- end -}}
+{{- end }}
+
 {{/*
 Calculate ConfigMap hash to trigger pod restarts on config changes
 */}}
 {{- define "soc4kafka.configMapHash" -}}
-{{- include "soc4kafka.finalConfig" . | sha256sum | trunc 8 }}
+{{- include "soc4kafka.collectorConfig" . | sha256sum | trunc 8 }}
+{{- end }}
+
+{{/*
+Render collector config while preserving remotely managed config on upgrades.
+*/}}
+{{- define "soc4kafka.collectorConfig" -}}
+{{- $config := include "soc4kafka.finalConfig" . -}}
+{{- if and .Values.remoteManagement.enabled (ne .Values.remoteManagement.collectorConfig.upgradeStrategy "resetFromHelm") -}}
+  {{- $namespace := .Release.Namespace -}}
+  {{- $configMapName := printf "%s-config" (include "soc4kafka.fullname" .) -}}
+  {{- $live := lookup "v1" "ConfigMap" $namespace $configMapName -}}
+  {{- if and $live $live.metadata $live.metadata.annotations (eq (index $live.metadata.annotations "splunk.com/remote-management-config") "true") $live.data (hasKey $live.data "config.yaml") -}}
+    {{- $config = index $live.data "config.yaml" -}}
+  {{- end -}}
+{{- end -}}
+{{- $config -}}
 {{- end }}
 
 {{/*
