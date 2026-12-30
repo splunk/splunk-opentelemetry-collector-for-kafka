@@ -30,9 +30,9 @@ and Linux AMD64. Use matching binaries for your host architecture.
 mkdir -p /home/splunker
 cd /home/splunker
 curl -fL -o opampsupervisor \
-  'https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd%2Fopampsupervisor%2Fv0.165.0/opampsupervisor_0.165.0_linux_amd64'
+  'https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd%2Fopampsupervisor%2Fv0.167.0/opampsupervisor_0.167.0_linux_amd64'
 curl -fL -o otelcol_linux_amd64 \
-  'https://github.com/signalfx/splunk-otel-collector/releases/download/v0.164.0/otelcol_linux_amd64'
+  'https://github.com/signalfx/splunk-otel-collector/releases/download/v0.167.0/otelcol_linux_amd64'
 chmod 0755 opampsupervisor otelcol_linux_amd64
 ```
 

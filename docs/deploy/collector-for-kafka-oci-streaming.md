@@ -295,7 +295,7 @@ Download the Supervisor binary and install it alongside the Collector:
 
 ```bash
 curl -fL -o opampsupervisor \
-  'https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd%2Fopampsupervisor%2Fv0.165.0/opampsupervisor_0.165.0_linux_amd64'
+  'https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd%2Fopampsupervisor%2Fv0.167.0/opampsupervisor_0.167.0_linux_amd64'
 sudo install -o root -g otel -m 0750 opampsupervisor /opt/soc4kafka/opampsupervisor
 sudo install -d -o otel -g otel -m 0750 /var/lib/soc4kafka-supervisor
 sudo install -o root -g otel -m 0640 supervisor.yaml /etc/soc4kafka/supervisor.yaml
