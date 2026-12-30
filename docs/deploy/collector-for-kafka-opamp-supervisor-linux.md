@@ -43,17 +43,13 @@ necessary, start with the [SOC4Kafka configuration examples](../configure/collec
 Use environment variable references for Kafka and HEC secrets in this file.
 
 Save the following as `/home/splunker/supervisor.yaml`. Replace the Agent
-Management hostname, bearer token, and metadata values. The TLS setting below
-skips server certificate verification for a lab. In production, trust the
-server certificate and omit the `tls` block.
+Management hostname, bearer token, and metadata values.
 
 ```yaml
 server:
   endpoint: https://agent-manager.example.com:8089/services/tenant/agent-management/v2/opamp/otel
   headers:
     Authorization: "Bearer <agent-management-token>"
-  tls:
-    insecure_skip_verify: true
 storage:
   directory: /home/splunker/storage
 capabilities:
