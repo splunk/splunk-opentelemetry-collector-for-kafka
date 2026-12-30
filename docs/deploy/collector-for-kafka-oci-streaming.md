@@ -275,6 +275,54 @@ curl -s http://127.0.0.1:8888/metrics | grep -E 'otelcol_(receiver_accepted|expo
 
 The `receiver_accepted_log_records_total` value increases when you produce a message. The `exporter_sent_log_records_total` value increases after the collector sends the batch.
 
+### A.9 Optional: Enable Agent Management with the OpAMP Supervisor
+
+The systemd steps above install and run the Collector directly. To enable
+remote management, follow the [Linux OpAMP Supervisor guide](collector-for-kafka-opamp-supervisor-linux.md)
+to enable Agent Management and create `supervisor.yaml`. Use these OCI paths
+in that file:
+
+```yaml
+storage:
+  directory: /var/lib/soc4kafka-supervisor
+agent:
+  executable: /opt/soc4kafka/otelcol_linux_amd64
+  config_files:
+    - /opt/soc4kafka/config.yaml
+```
+
+Download the Supervisor binary and install it alongside the Collector:
+
+```bash
+curl -fL -o opampsupervisor \
+  'https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/cmd%2Fopampsupervisor%2Fv0.165.0/opampsupervisor_0.165.0_linux_amd64'
+sudo install -o root -g otel -m 0750 opampsupervisor /opt/soc4kafka/opampsupervisor
+sudo install -d -o otel -g otel -m 0750 /var/lib/soc4kafka-supervisor
+sudo install -o root -g otel -m 0640 supervisor.yaml /etc/soc4kafka/supervisor.yaml
+```
+
+Stop the direct Collector service, then edit
+`/etc/systemd/system/soc4kafka.service` and replace its `ExecStart` line with:
+
+```ini
+ExecStart=/opt/soc4kafka/opampsupervisor --config=/etc/soc4kafka/supervisor.yaml
+```
+
+The existing `EnvironmentFile=/etc/soc4kafka/collector.env` line supplies the
+Collector's Kafka and HEC environment variables to the Supervisor and its
+child. Reload systemd and restart the service:
+
+```bash
+sudo systemctl stop soc4kafka
+sudo systemctl daemon-reload
+sudo systemctl enable --now soc4kafka
+sudo journalctl -u soc4kafka -f
+```
+
+Confirm the collector is registered in Agent Management before assigning a
+configuration set. Don’t run the direct Collector and Supervisor-managed
+Collector at the same time.
+
 ## Deploy to OCI Streaming with MicroK8s and Helm
 
 Run all commands from an SSH session on the OCI VM.

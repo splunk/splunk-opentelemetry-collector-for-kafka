@@ -40,6 +40,19 @@ ansible-playbook install_soc4kafka_collector.yaml
 ./<otelcol_binary_file_name> --config values.yaml
 ```
 
+## Optional: Enable Agent Management with the OpAMP Supervisor
+
+The Ansible quickstart above remains a Collector-only install. To enable
+remote management on a Linux host after the playbook generates `values.yaml`,
+follow [Install SOC4Kafka with the OpAMP Supervisor](collector-for-kafka-opamp-supervisor-linux.md).
+In the Supervisor config, set `agent.executable` to the downloaded
+`otelcol_linux_amd64` binary and `agent.config_files` to the absolute path of
+the generated `values.yaml`. Set any environment variables referenced by that
+config in the shell or service environment where the Supervisor runs. Stop the
+direct Collector process before starting the Supervisor; it launches and
+manages the Collector. The current playbook does not automate downloading or
+configuring the Supervisor.
+
 
 When the collector is running, its logs appear in the Splunk platform. For more configuration options, see [Configure the Splunk Distribution of OpenTelemetry Collector for Kafka](../configure/collector-for-kafka-configure.md).
 
