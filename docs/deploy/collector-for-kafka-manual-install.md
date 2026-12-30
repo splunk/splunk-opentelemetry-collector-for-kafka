@@ -37,3 +37,11 @@ chmod a+x otelcol_linux_amd64
 ```
 
 For information about the pipeline, see [Understand the Splunk Distribution of OpenTelemetry Collector for Kafka design](../collector-for-kafka-design.md).
+
+## Optional: Enable Agent Management with the OpAMP Supervisor
+
+The manual Collector install above runs without remote management. To enable
+Agent Management on a standalone Linux host, follow the separate [Install
+SOC4Kafka with the OpAMP Supervisor](collector-for-kafka-opamp-supervisor-linux.md)
+procedure. It downloads the Supervisor binary and configures it to launch the
+Collector binary from this install.
